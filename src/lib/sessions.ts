@@ -41,7 +41,7 @@ export interface QuestionRow {
 // ---------------------------------------------------------------------------
 async function loadCandidates(
   admin: SupabaseClient,
-  f: { grade: number; examType: 'BZhB' | 'TZhB' | 'MESK'; unitIds: string[]; topicIds?: string[]; component?: string },
+  f: { grade: number; examType: 'BZhB' | 'TZhB' | 'MESK' | 'OLYMP'; unitIds: string[]; topicIds?: string[]; component?: string },
 ) {
   // PostgREST бір сұраныста ең көбі 1000 жол береді — банк үлкен, сондықтан бетпе-бет жүктейміз,
   // ал тақырып сүзгісін базаның өзінде қолданамыз (әйтпесе тақырыптың есептері алғашқы 1000-ға кірмей қалады).
@@ -495,7 +495,7 @@ async function buildMeskSlotMock(admin: SupabaseClient, profile: Profile, input:
 export interface SessionRow {
   id: string;
   owner_id: string;
-  exam_type: 'BZhB' | 'TZhB' | 'MESK';
+  exam_type: 'BZhB' | 'TZhB' | 'MESK' | 'OLYMP';
   mode: 'practice' | 'exam';
   grade: number;
   status: 'in_progress' | 'submitting' | 'submitted' | 'graded';
