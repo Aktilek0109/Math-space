@@ -7,6 +7,7 @@ import { MobileMenu } from '@/components/MobileMenu';
 import { DesktopSidebar } from '@/components/DesktopSidebar';
 import { isMeskGrade } from '@/lib/catalog';
 import { createClient } from '@/lib/supabase/server';
+import { hasOlympiadAccess } from '@/lib/olympiad';
 
 const NAV = [
   { href: '/dashboard', label: 'Басты бет' },
@@ -17,6 +18,7 @@ const NAV = [
   { href: '/objectives', label: 'Оқу мақсаттары' },
   { href: '/review', label: 'Қателермен жұмыс' },
   { href: '/mesk', label: 'МЭСК' },
+  { href: '/olympiad', label: 'Олимпиада' },
   { href: '/tools', label: 'Құралдар' },
   { href: '/results', label: 'Нәтижелер' },
 ];
@@ -24,7 +26,8 @@ const NAV = [
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireUser();
   const staff = isStaff(profile);
-  const nav = NAV.filter((i) => i.href !== '/mesk' || staff || isMeskGrade(profile.current_grade));
+  const olymp = await hasOlympiadAccess(profile).catch(() => false);
+  const nav = NAV.filter((i) => (i.href !== '/mesk' || staff || isMeskGrade(profile.current_grade)) && (i.href !== '/olympiad' || olymp));
   const items = staff ? [...nav, { href: '/admin', label: 'Басқару' }] : nav;
   // Бүгін қайталауға мерзімі жеткен қате түрлерінің саны
   let due = 0;

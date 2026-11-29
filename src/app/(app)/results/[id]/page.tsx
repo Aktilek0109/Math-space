@@ -261,7 +261,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
       })}
 
       <div className="flex gap-2">
-        <Link href={fb ? '/objectives' : view.session.exam_type === 'MESK' ? '/mesk/mock/new' : '/practice'} className="btn btn-primary">{fb ? 'Барлық мақсаттар' : 'Жаңа нұсқа'}</Link>
+        <Link href={fb ? '/objectives' : view.session.exam_type === 'MESK' ? '/mesk/mock/new' : view.session.exam_type === 'OLYMP' ? '/olympiad' : '/practice'} className="btn btn-primary">{fb ? 'Барлық мақсаттар' : 'Жаңа нұсқа'}</Link>
         <Link href="/library" className="btn btn-secondary">Қайта дайындалу</Link>
       </div>
     </div>

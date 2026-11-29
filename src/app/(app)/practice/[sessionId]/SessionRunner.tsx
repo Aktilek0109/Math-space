@@ -51,8 +51,12 @@ export function SessionRunner(props: {
   items: Item[];
   /** Оқу мақсаты бойынша бейімделетін режим (ТЗ М3) */
   objective?: { code: string; text: string } | null;
+  /** Олимпиада: үш сатылы кеңес, балл азаймайды */
+  olympiad?: boolean;
 }) {
   const { sessionId, mode, deadline } = props;
+  const olymp = !!props.olympiad;
+  const maxHints = olymp ? 3 : 2;
   const [items, setItems] = useState(props.items);
   const [answers, setAnswers] = useState<Record<string, ResponseValue>>(() =>
     Object.fromEntries(props.items.filter((i) => i.response).map((i) => [i.id, i.response!])),
@@ -148,7 +152,7 @@ export function SessionRunner(props: {
 
   async function hint(id: string) {
     setError(null);
-    const level = Math.min(2, (hints[id]?.length ?? 0) + 1);
+    const level = Math.min(maxHints, (hints[id]?.length ?? 0) + 1);
     const res = await apiFetch<{ hints_used: number; hints: { level: number; text: string }[] }>(`/api/sessions/${sessionId}/items/${id}/hint`, { method: 'POST', json: { level } });
     if (!res.ok) { setError(failureText(res.failure)); return; }
     setHints((h) => ({ ...h, [id]: res.data.hints }));
@@ -348,19 +352,19 @@ export function SessionRunner(props: {
               <div className="space-y-1.5 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm">
                 {hints[it.id].map((h) => (
                   <div key={h.level}>
-                    <span className="mr-1 font-semibold text-sky-800">{h.level === 1 ? '💡 Бағыт:' : '👣 Бірінші қадам:'}</span>
+                    <span className="mr-1 font-semibold text-sky-800">{olymp ? (['', '🧭 Бағыт:', '💡 Негізгі идея:', '👣 Аралық қадам:'][h.level] ?? '💡') : h.level === 1 ? '💡 Бағыт:' : '👣 Бірінші қадам:'}</span>
                     <MathText text={h.text} />
                   </div>
                 ))}
-                <p className="text-xs text-sky-700">Әр көмек балдың 25%-ын алады.</p>
+                <p className="text-xs text-sky-700">{olymp ? 'Кеңес балды азайтпайды, бірақ есеп «кеңеспен шығарылған» деп саналады.' : 'Әр көмек балдың 25%-ын алады.'}</p>
               </div>
             )}
 
             {mode === 'practice' && !it.revealed && (
               <div className="flex flex-wrap gap-2">
-                {(hints[it.id]?.length ?? 0) < 2 && (
-                  <button type="button" className="btn btn-secondary" onClick={() => hint(it.id)} title="Әр көмек балдың 25%-ын алады">
-                    {(hints[it.id]?.length ?? 0) === 0 ? '💡 Көмек (−25%)' : '👣 Келесі көмек (−25%)'}
+                {(hints[it.id]?.length ?? 0) < maxHints && (
+                  <button type="button" className="btn btn-secondary" onClick={() => hint(it.id)} title={olymp ? 'Үш сатылы кеңес' : 'Әр көмек балдың 25%-ын алады'}>
+                    {olymp ? `💡 Кеңес ${(hints[it.id]?.length ?? 0) + 1}/3` : (hints[it.id]?.length ?? 0) === 0 ? '💡 Көмек (−25%)' : '👣 Келесі көмек (−25%)'}
                   </button>
                 )}
                 <button type="button" className="btn btn-secondary" onClick={() => reveal(it.id)} disabled={!answers[it.id]}>

@@ -31,8 +31,9 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
     )}
     <SessionRunner
       sessionId={sessionId}
-      title={pj?.purpose === 'review' ? 'Қателермен жұмыс' : pj?.purpose === 'objective' ? 'Оқу мақсаты бойынша дайындық' : `${EXAM_LABEL[view.session.exam_type]} · ${view.session.grade}-сынып`}
+      title={pj?.purpose === 'review' ? 'Қателермен жұмыс' : pj?.purpose === 'objective' ? 'Оқу мақсаты бойынша дайындық' : pj?.purpose === 'olympiad' ? `Олимпиада · ${String((pj as { title?: string }).title ?? 'жаттығу')}` : `${EXAM_LABEL[view.session.exam_type]} · ${view.session.grade}-сынып`}
       objective={pj?.purpose === 'objective' ? { code: String(pj.code ?? ''), text: String(pj.text ?? '') } : null}
+      olympiad={view.session.exam_type === 'OLYMP'}
       mode={view.session.mode}
       deadline={view.session.deadline_at}
       totalMarks={Number(view.session.total_marks)}

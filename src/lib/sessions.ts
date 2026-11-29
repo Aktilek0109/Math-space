@@ -109,7 +109,7 @@ export async function persistSession(
   admin: SupabaseClient,
   meta: {
     owner_id: string;
-    exam_type: 'BZhB' | 'TZhB' | 'MESK';
+    exam_type: 'BZhB' | 'TZhB' | 'MESK' | 'OLYMP';
     mode: 'practice' | 'exam';
     grade: number;
     blueprint_id?: string | null;
@@ -843,6 +843,7 @@ export async function hintItem(sessionId: string, itemId: string, profile: Profi
   ]);
   if (!item || !key) throw new ApiError(404, 'Тапсырма табылмады');
   if (resp?.revealed) throw new ApiError(409, 'Шешімі ашылған');
+  if (session.exam_type === 'OLYMP') return olympiadHint(admin, profile.id, itemId, item.question_id as string, level);
   const used = Number(resp?.hints_used ?? 0);
   const lvl = Math.max(1, Math.min(MAX_HINT_LEVEL, level));
   if (lvl > used + 1) throw new ApiError(400, 'Алдымен алдыңғы көмекті ашыңыз');
@@ -860,6 +861,28 @@ export async function hintItem(sessionId: string, itemId: string, profile: Profi
     else await admin.from('responses').insert({ session_item_id: itemId, user_id: profile.id, response_json: {}, hints_used: upto });
   }
   return { hints_used: upto, hints };
+}
+
+/**
+ * Олимпиада: үш сатылы кеңес (бағыт → негізгі идея → аралық қадам). Балл азаймайды —
+ * әр ашылу olympiad_hint_reveals-ке жазылады, көмекпен/көмексіз есептер бөлек саналады.
+ */
+async function olympiadHint(admin: SupabaseClient, studentId: string, itemId: string, questionId: string, level: number) {
+  const { data: rows } = await admin.from('olympiad_hints').select('idx, body').eq('question_id', questionId).order('idx');
+  const all = (rows ?? []) as { idx: number; body: string }[];
+  if (!all.length) throw new ApiError(404, 'Бұл есепке кеңес жоқ');
+  const { data: seen } = await admin.from('olympiad_hint_reveals').select('idx').eq('practice_item_id', itemId).eq('student_id', studentId);
+  const used = Math.max(0, ...((seen ?? []) as { idx: number }[]).map((r) => Number(r.idx)));
+  const lvl = Math.max(1, Math.min(all.length, level));
+  if (lvl > used + 1) throw new ApiError(400, 'Алдымен алдыңғы кеңесті ашыңыз');
+  if (lvl > used) {
+    await admin.from('olympiad_hint_reveals').upsert(
+      { student_id: studentId, question_id: questionId, practice_item_id: itemId, idx: lvl },
+      { onConflict: 'student_id,question_id,practice_item_id,idx', ignoreDuplicates: true },
+    );
+  }
+  const upto = Math.max(lvl, used);
+  return { hints_used: upto, max: all.length, hints: all.filter((h) => h.idx <= upto).map((h) => ({ level: h.idx, text: h.body })) };
 }
 
 /** Қателермен жұмыс: бүгінгі қайталау сессиясы. */

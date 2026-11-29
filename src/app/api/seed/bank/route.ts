@@ -84,9 +84,12 @@ export const GET = handler(async (req: Request) => {
     if (q.error) throw q.error;
     const k = await admin.from('question_keys').insert(part.map(({ r, id }) => ({ question_id: id, answer_json: r.answer, solution_json: r.solution, ...(r.rubric ? { rubric_json: r.rubric } : {}) })));
     if (k.error) throw k.error;
-    const t = await admin.from('question_topics').insert(part.map(({ r, id }) => ({ question_id: id, topic_id: r.topic })));
-    if (t.error) throw t.error;
-    const links = part.flatMap(({ r, id }) => (r.objs ?? [[r.obj, 1] as [string, number]]).flatMap(([code, weight]) => {
+    const withTopic = part.filter(({ r }) => r.topic);
+    if (withTopic.length) {
+      const t = await admin.from('question_topics').insert(withTopic.map(({ r, id }) => ({ question_id: id, topic_id: r.topic })));
+      if (t.error) throw t.error;
+    }
+    const links = part.flatMap(({ r, id }) => (r.objs ?? (r.obj ? [[r.obj, 1] as [string, number]] : [])).flatMap(([code, weight]) => {
       const oid = objId.get(`${r.grade}:${code}`);
       if (!oid) { missingObj++; return []; }
       return [{ question_id: id, objective_id: oid, weight }];

@@ -47,4 +47,4 @@ export const TOOL_BADGE: Record<string, { icon: string; label: string }> = {
   board: { icon: '📐', label: 'Геометрия тақтасы' },
 };
 
-export const EXAM_LABEL: Record<string, string> = { BZhB: 'БЖБ', TZhB: 'ТЖБ', MESK: 'МЭСК' };
+export const EXAM_LABEL: Record<string, string> = { BZhB: 'БЖБ', TZhB: 'ТЖБ', MESK: 'МЭСК', OLYMP: 'Олимпиада' };

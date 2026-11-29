@@ -95,3 +95,23 @@ export const userImportRow = z.object({
   grade: grade.optional(),
   role: z.enum(['student', 'teacher']).default('student'),
 });
+
+export const olympPracticeSchema = z.object({
+  mode: z.enum(['topic', 'mixed', 'nohelp', 'single']).default('topic'),
+  topic: z.string().trim().max(60).regex(/^[a-z0-9-]+$/).optional(),
+  domains: z.array(z.enum(['number_theory', 'algebra', 'geometry', 'combinatorics', 'proof'])).max(5).optional(),
+  level: z.coerce.number().int().min(0).max(5).default(0),
+  count: z.coerce.number().int().min(1).max(20).default(6),
+  question_id: uuid.optional(),
+});
+export type OlympPracticeInput = z.output<typeof olympPracticeSchema>;
+
+export const olympAdminSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('grant'), student_ids: z.array(uuid).min(1).max(500) }),
+  z.object({ action: z.literal('revoke'), student_ids: z.array(uuid).min(1).max(500) }),
+  z.object({ action: z.literal('create_group'), name: z.string().trim().min(2).max(80), teacher_id: uuid.nullable().optional() }),
+  z.object({ action: z.literal('update_group'), group_id: uuid, name: z.string().trim().min(2).max(80).optional(), teacher_id: uuid.nullable().optional() }),
+  z.object({ action: z.literal('delete_group'), group_id: uuid }),
+  z.object({ action: z.literal('add_members'), group_id: uuid, student_ids: z.array(uuid).min(1).max(500) }),
+  z.object({ action: z.literal('remove_member'), group_id: uuid, student_id: uuid }),
+]);
