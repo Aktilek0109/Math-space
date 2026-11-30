@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/heatmap', label: 'Жылу картасы' },
     { href: '/admin/questions', label: 'Есептер' },
     { href: '/admin/pending', label: 'Тексеру' },
+    { href: '/admin/olympiad/review', label: 'Олимпиада: есептер' },
     ...(profile.role === 'admin'
       ? [
           { href: '/admin/classes', label: 'Сыныптар' },

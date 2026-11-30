@@ -67,12 +67,32 @@ export const GET = handler(async (req: Request) => {
       question_id: p.id, answer_json: p.answer, solution_json: { text: p.solution }, rubric_json: p.rubric,
     })), { onConflict: 'question_id' });
     must(r.error, 'keys');
-    r = await admin.from('olympiad_problems').upsert(c.map((p) => ({
-      question_id: p.id, topic_id: p.topic_id, level: p.level, kind: p.kind, grade: 8, verify_status: p.verify, source: 'Claude',
-    })), { onConflict: 'question_id' });
-    must(r.error, 'problems');
+    // Мұғалімнің шешімі (жариялау/жасыру/тексерілді) қайта жүктегенде сақталады: бар жолдарда verify_status өзгертілмейді
+    const { data: ex } = await admin.from('olympiad_problems').select('question_id').in('question_id', c.map((p) => p.id));
+    const have = new Set((ex ?? []).map((e) => e.question_id as string));
+    const fresh = c.filter((p) => !have.has(p.id)), old = c.filter((p) => have.has(p.id));
+    if (fresh.length) {
+      r = await admin.from('olympiad_problems').insert(fresh.map((p) => ({
+        question_id: p.id, topic_id: p.topic_id, level: p.level, kind: p.kind, grade: 8, verify_status: p.verify, source: 'Claude',
+      })));
+      must(r.error, 'problems.insert');
+    }
+    if (old.length) {
+      r = await admin.from('olympiad_problems').upsert(old.map((p) => ({
+        question_id: p.id, topic_id: p.topic_id, level: p.level, kind: p.kind, grade: 8, source: 'Claude',
+      })), { onConflict: 'question_id' });
+      must(r.error, 'problems.update');
+    }
     r = await admin.from('olympiad_hints').upsert(c.flatMap((p) => p.hints.map((h, i) => ({ question_id: p.id, idx: i + 1, body: h }))), { onConflict: 'question_id,idx' });
     must(r.error, 'hints');
   }
-  return json({ ok: true, topics: pack.topics.length, problems: pack.problems.length });
+  // Мәтіні өзгерген (жаңа id алған) ескі есептер оқушылардан жасырылады — жауаптар тарихы сақталады
+  const keep = new Set(pack.problems.map((p) => p.id));
+  const { data: mine } = await admin.from('questions').select('id').eq('source', pack.source).contains('exam_types', ['OLYMP']);
+  const stale = ((mine ?? []) as { id: string }[]).map((q) => q.id).filter((id) => !keep.has(id));
+  for (const c of chunks(stale)) {
+    r = await admin.from('olympiad_problems').update({ verify_status: 'hidden' }).in('question_id', c);
+    must(r.error, 'stale');
+  }
+  return json({ ok: true, topics: pack.topics.length, problems: pack.problems.length, hidden_stale: stale.length });
 });

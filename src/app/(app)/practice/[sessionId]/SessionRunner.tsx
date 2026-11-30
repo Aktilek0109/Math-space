@@ -12,6 +12,7 @@ import { MathNotebook } from '@/components/math/MathNotebook';
 import { answerFromLines } from '@/lib/latexnum';
 import { checkLines } from '@/lib/stepcheck';
 import { ToolPanel } from '@/components/tools/ToolPanel';
+import { ReportProblem } from '@/components/olympiad/ReportProblem';
 
 interface Key { answer: AnswerKey; solution: { text: string }; rubric: RubricLine[] }
 interface Item {
@@ -390,6 +391,7 @@ export function SessionRunner(props: {
                 <MarkScheme type={it.question_type} maxMarks={it.max_marks} body={it.body} answer={it.key.answer} solutionText={it.key.solution?.text ?? ''} rubric={it.key.rubric} />
               </div>
             )}
+            {olymp && <div className="pt-1"><ReportProblem itemId={it.id} /></div>}
             </div>
             </div>
           </section>
